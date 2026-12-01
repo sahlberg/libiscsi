@@ -508,7 +508,7 @@ iscsi_tcp_which_events(struct iscsi_context *iscsi)
 	 * postponed for a few seconds after the previous one. A socket
 	 * that the target closed would keep polling readable meanwhile.
 	 */
-	if (iscsi->pending_reconnect &&
+	if (iscsi->pending_reconnect && iscsi->old_iscsi &&
 		time(NULL) < iscsi->next_reconnect) {
 		return 0;
 	}
