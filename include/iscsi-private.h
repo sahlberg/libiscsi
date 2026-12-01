@@ -488,6 +488,8 @@ void iscsi_tcp_free_pdu(struct iscsi_context *iscsi, struct iscsi_pdu *pdu);
 
 int iscsi_service_reconnect_if_loggedin(struct iscsi_context *iscsi);
 
+int iscsi_can_reconnect(struct iscsi_context *iscsi);
+
 void iscsi_dump_pdu_header(struct iscsi_context *iscsi, unsigned char *data);
 
 union socket_address;

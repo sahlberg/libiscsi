@@ -1069,6 +1069,10 @@ int
 iscsi_service_reconnect_if_loggedin(struct iscsi_context *iscsi)
 {
 	if (iscsi->is_loggedin) {
+		if (!iscsi_can_reconnect(iscsi)) {
+			/* Keep the error that made us want to reconnect. */
+			return -1;
+		}
 		if (iscsi_reconnect(iscsi) == 0) {
 			return 0;
 		}
