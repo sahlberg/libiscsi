@@ -1,7 +1,7 @@
 AM_CPPFLAGS=-I. -I${srcdir}/../include -I${srcdir}/../win32
 AM_CFLAGS=$(WARN_CFLAGS)
 AM_LDFLAGS=-no-undefined
-LIBS = ../lib/libiscsipriv.la
+LDADD = ../lib/libiscsipriv.la
 
 EXTRA_DIST = README
 
@@ -12,7 +12,7 @@ dist_noinst_HEADERS = iscsi-support.h \
 # libiscsi test tool using cunit
 if ISCSITEST
 bin_PROGRAMS = iscsi-test-cu
-iscsi_test_cu_LDADD = -ldl -lcunit
+iscsi_test_cu_LDADD = $(LDADD) -ldl -lcunit
 iscsi_test_cu_SOURCES = iscsi-test-cu.c \
 	iscsi-support.c \
 	iscsi-multipath.c \
