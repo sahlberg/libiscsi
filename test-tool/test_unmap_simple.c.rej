@@ -1,0 +1,56 @@
+--- test-tool/test_unmap_simple.c
++++ test-tool/test_unmap_simple.c
+@@ -39,10 +39,12 @@ init_lun_with_data(unsigned char *buf, uint64_t lba)
+ void
+ test_unmap_simple(void)
+ {
+-   int i, ret;
++   int i, ret,max_unmap_bdc, max_unmap;
+    struct unmap_list list[257];
+    unsigned char *buf = alloca(256 * block_size);
+    unsigned char *zbuf = alloca(256 * block_size);
++   struct scsi_inquiry_block_limits *bl;
++   struct scsi_task *bl_task = NULL;
+         memset(zbuf, 0, 256 * block_size);
+ 
+    logging(LOG_VERBOSE, LOG_BLANK_LINE);
+@@ -102,14 +120,14 @@ test_unmap_simple(void)
+        }
+    }
+ 
+-   logging(LOG_VERBOSE, "Test UNMAP of 1-256 blocks at the start of the "
++   logging(LOG_VERBOSE, "Test UNMAP of 1 to maximum unmap block descriptor count blocks at the start of the "
+        "LUN with one descriptor per block");
+ 
+    logging(LOG_VERBOSE, "Write 'a' to the first 256 LBAs");
+    init_lun_with_data(buf, 0);
+ 
+    CU_ASSERT_EQUAL(ret, 0);
+-   for (i = 0; i < 256; i++) {
++   for (i = 0; i < max_unmap_bdc; i++) {
+        list[i].lba = i;
+        list[i].num = 1;
+        ret = unmap(iscsic, tgt_lun, 0, list, i + 1);
+@@ -134,4 +152,22 @@ test_unmap_simple(void)
+            }
+        }
+    }
++
++   logging(LOG_VERBOSE, "Test UNMAP of more than maximum unmap block descriptor count blocks");
++
++   i++;
++   list[i].lba = i;
++   list[i].num = 1;
++   ret = unmap(iscsic, tgt_lun, 0, list, i + 1);
++   /* we expect to fail unmapping with more than the maximum unmap block descriptor count blocks */
++   CU_ASSERT_NOT_EQUAL(ret, 0);
++
++   logging(LOG_VERBOSE, "Write more than the Maximum unmap LBA count");
++
++   list[0].lba = 0;
++   list[0].num = (max_unmap + 1);
++   ret = unmap(iscsic, tgt_lun, 0, list, 1);
++   /* We expect to fail unmapping with more than the maximum unmap LBA count" */
++   CU_ASSERT_NOT_EQUAL(ret, 0);
++
+ }

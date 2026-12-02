@@ -121,7 +121,7 @@ test_async_read(void)
 		pfd.fd = iscsi_get_fd(sd->iscsi_ctx);
 		pfd.events = iscsi_which_events(sd->iscsi_ctx);
 
-		ret = poll(&pfd, 1, -1);
+		ret = poll(&pfd, 1, 1000);
 		CU_ASSERT_NOT_EQUAL(ret, -1);
 
 		ret = iscsi_service(sd->iscsi_ctx, pfd.revents);

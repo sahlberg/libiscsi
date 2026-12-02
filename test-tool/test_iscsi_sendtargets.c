@@ -45,7 +45,7 @@ test_iscsi_sendtargets_txrx(struct test_iscsi_sendtargets_state *state)
                 pfd.fd = iscsi_get_fd(sd->iscsi_ctx);
                 pfd.events = iscsi_which_events(sd->iscsi_ctx);
 
-                ret = poll(&pfd, 1, -1);
+                ret = poll(&pfd, 1, 1000);
                 if (ret < 0) {
                         return ret;
                 }

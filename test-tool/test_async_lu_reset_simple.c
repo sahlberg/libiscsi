@@ -129,7 +129,11 @@ test_async_lu_reset_simple(void)
 	logging(LOG_VERBOSE, "WRITE10 queued: (CmdSN=0x%x, ITT=0x%x)",
 		state.wtask->cmdsn, state.wtask->itt);
 
-	CU_ASSERT_EQUAL(iscsi_out_queue_length(sd->iscsi_ctx), 1);
+	/*
+	 * libiscsi writes a PDU straight to an idle socket, so the WRITE
+	 * may already have been sent.
+	 */
+	CU_ASSERT(iscsi_out_queue_length(sd->iscsi_ctx) <= 1);
 
 	logging(LOG_VERBOSE, "dispatching out queue...");
 	while ((uint32_t)iscsi_out_queue_length(sd->iscsi_ctx) > 0) {
