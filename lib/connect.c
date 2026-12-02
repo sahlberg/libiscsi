@@ -687,6 +687,7 @@ static int reconnect(struct iscsi_context *iscsi, int force)
 			return -1;
 		}
 		memcpy(tmp_iscsi->old_iscsi, iscsi, sizeof(struct iscsi_context));
+		tmp_iscsi->old_iscsi->is_old_session = 1;
 #ifdef HAVE_MULTITHREADING
 		/*
 		 * old_iscsi only holds the old session. Give it locks of its

@@ -196,6 +196,11 @@ struct iscsi_context {
 	void *fd_dup_opaque;
 	/* non-zero while iscsi_process_pdu() runs, see reconnect() */
 	int processing_pdu;
+	/*
+	 * non-zero in the copy of the session that reconnect() keeps in
+	 * old_iscsi. Its fd is the new connection, see iscsi_connect_async().
+	 */
+	int is_old_session;
 
 #ifdef HAVE_MULTITHREADING
         /*

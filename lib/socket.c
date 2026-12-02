@@ -146,6 +146,15 @@ iscsi_add_to_outqueue(struct iscsi_context *iscsi, struct iscsi_pdu *pdu)
  finished:
         iscsi_mt_spin_unlock(&iscsi->iscsi_lock);
         
+        /*
+         * The old session of a reconnect only holds commands until the
+         * new one has logged in and takes them over, see
+         * iscsi_reconnect_cb(). Its fd is already the new connection.
+         */
+        if (iscsi->is_old_session) {
+                return;
+        }
+
 #ifdef HAVE_MULTITHREADING
         if(iscsi->multithreading_enabled) {
                 /* Only the service thread may service the socket. */
