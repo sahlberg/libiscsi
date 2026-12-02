@@ -169,8 +169,9 @@ tur_try_again:
 			return -1;
 		}
 
+		/* READ CAPACITY returns the address of the last block */
 		size  = rc10->block_size;
-		size *= rc10->lba;
+		size *= (long long)rc10->lba + 1;
 
 		for (size_pf=0; size_pf<4 && size > 1024; size_pf++) {
 			size /= 1024;
