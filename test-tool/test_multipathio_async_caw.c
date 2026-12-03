@@ -180,6 +180,10 @@ test_mpio_async_caw(void)
 		ret = poll(pfd, mp_num_sds, 1000);
 		CU_ASSERT_NOT_EQUAL(ret, -1);
 
+		/*
+		 * Service every context, also without events: one that is
+		 * waiting to reconnect asks for no events at all.
+		 */
 		for (sd_i = 0; sd_i < mp_num_sds; sd_i++) {
 			ret = iscsi_service(mp_sds[sd_i]->iscsi_ctx,
 					    pfd[sd_i].revents);

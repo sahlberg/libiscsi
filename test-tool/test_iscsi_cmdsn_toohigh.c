@@ -37,10 +37,10 @@ static void my_iscsi_queue_pdu(struct iscsi_context *iscsi, struct iscsi_pdu *pd
                 scsi_set_uint32(&pdu->outdata.data[24], iscsi->maxcmdsn + 1);
                 /*
                  * Fudge the cmdsn value back to where it should be if this pdu
-                 * is ignored. The cmdsn value will be incremented by the
-                 * orig_queue_pdu(), so it's off by one.
+                 * is ignored. iscsi->cmdsn was already incremented for this
+                 * pdu, so the next command must reuse ExpCmdSN.
                  */
-                iscsi->cmdsn = iscsi->expcmdsn - 1;
+                iscsi->cmdsn = iscsi->expcmdsn;
                 break;
         }
 

@@ -33,6 +33,9 @@ struct test_iscsi_sendtargets_state {
         int failed;
         int succeeded;
         bool expect_failure;
+        /* the target that a valid request asked for, and if it came back */
+        const char *target_name;
+        bool found;
 };
 
 static int
@@ -85,43 +88,24 @@ static void
 test_iscsi_sendtargets_simple_cb(struct iscsi_context *iscsi, int status,
                                  void *command_data, void *private_data)
 {
+        struct test_iscsi_sendtargets_state *state = private_data;
         struct iscsi_discovery_address *da;
 
         test_iscsi_sendtargets_cb(iscsi, status, command_data, private_data);
         for (da = command_data; da != NULL; da = da->next) {
                 struct iscsi_target_portal *po;
                 logging(LOG_VERBOSE, "Target: %s", da->target_name);
+                if (state->target_name != NULL &&
+                    !strcmp(da->target_name, state->target_name)) {
+                        state->found = true;
+                }
                 for (po = da->portals; po != NULL; po = po->next) {
                         logging(LOG_VERBOSE, "+ Portal: %s", po->portal);
                 }
         }
 }
 
-void
-test_iscsi_sendtargets_simple(void)
-{
-        struct test_iscsi_sendtargets_state state;
-        int ret;
-
-        logging(LOG_VERBOSE, LOG_BLANK_LINE);
-        logging(LOG_VERBOSE, "Test SendTargets in FFP");
-
-        CHECK_FOR_ISCSI(sd);
-
-        memset(&state, 0, sizeof(state));
-        ret = iscsi_discovery_async(sd->iscsi_ctx,
-                                    test_iscsi_sendtargets_simple_cb, &state);
-        CU_ASSERT_EQUAL(ret, 0);
-        state.dispatched++;
-
-        state.expect_failure = false;
-        ret = test_iscsi_sendtargets_txrx(&state);
-        CU_ASSERT_EQUAL(ret, 0);
-        CU_ASSERT_EQUAL(state.failed, 0);
-        CU_ASSERT_EQUAL(state.succeeded, 1);
-}
-
-int
+static int
 test_iscsi_text_req_queue(struct iscsi_context *iscsi,
                           const char *kv_data,
                           iscsi_command_cb cb,
@@ -154,6 +138,49 @@ test_iscsi_text_req_queue(struct iscsi_context *iscsi,
                 state->dispatched, kv_data);
 
         return 0;
+}
+
+/*
+ * RFC 7143 Appendix C: SendTargets=All MUST NOT be supported in an
+ * operational session, but SendTargets=<iSCSI-target-name> MUST be. Ask
+ * for the target of this normal session.
+ */
+static void
+test_iscsi_sendtargets_self(struct test_iscsi_sendtargets_state *state)
+{
+        char kv_data[MAX_ISCSI_NAME_SIZE + sizeof("SendTargets=")];
+        int ret;
+
+        snprintf(kv_data, sizeof(kv_data), "SendTargets=%s",
+                 sd->iscsi_ctx->target_name);
+        state->target_name = sd->iscsi_ctx->target_name;
+        state->found = false;
+
+        ret = test_iscsi_text_req_queue(sd->iscsi_ctx, kv_data,
+                                        test_iscsi_sendtargets_simple_cb,
+                                        state);
+        CU_ASSERT_EQUAL(ret, 0);
+
+        state->expect_failure = false;
+        ret = test_iscsi_sendtargets_txrx(state);
+        CU_ASSERT_EQUAL(ret, 0);
+        CU_ASSERT(state->found);
+}
+
+void
+test_iscsi_sendtargets_simple(void)
+{
+        struct test_iscsi_sendtargets_state state;
+
+        logging(LOG_VERBOSE, LOG_BLANK_LINE);
+        logging(LOG_VERBOSE, "Test SendTargets in FFP");
+
+        CHECK_FOR_ISCSI(sd);
+
+        memset(&state, 0, sizeof(state));
+        test_iscsi_sendtargets_self(&state);
+        CU_ASSERT_EQUAL(state.failed, 0);
+        CU_ASSERT_EQUAL(state.succeeded, 1);
 }
 
 void
@@ -208,15 +235,8 @@ test_iscsi_sendtargets_invalid(void)
         ret = test_iscsi_sendtargets_txrx(&state);
         CU_ASSERT_EQUAL(ret, 0);
 
-        ret = test_iscsi_text_req_queue(sd->iscsi_ctx,
-                                        "SendTargets=All", /* valid */
-                                        test_iscsi_sendtargets_cb,
-                                        &state);
-        CU_ASSERT_EQUAL(ret, 0);
-
-        state.expect_failure = false;
-        ret = test_iscsi_sendtargets_txrx(&state);
-        CU_ASSERT_EQUAL(ret, 0);
+        /* valid */
+        test_iscsi_sendtargets_self(&state);
         CU_ASSERT_EQUAL(state.failed, 4);
         CU_ASSERT_EQUAL(state.succeeded, 1);
 }

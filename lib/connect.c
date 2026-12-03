@@ -533,10 +533,28 @@ void iscsi_reconnect_cb(struct iscsi_context *iscsi, int status,
         iscsi_mt_spin_unlock(&iscsi->iscsi_lock);
 }
 
+/*
+ * A reconnect logs in to iscsi->portal again with a normal session.
+ * Discovery sessions, and sessions that were not set up through
+ * iscsi_full_connect_async(), have no portal stored to reconnect to.
+ */
+int iscsi_can_reconnect(struct iscsi_context *iscsi)
+{
+	return iscsi->session_type == ISCSI_SESSION_NORMAL &&
+		iscsi->portal[0] != '\0';
+}
+
 static int reconnect(struct iscsi_context *iscsi, int force)
 {
 	struct iscsi_context *tmp_iscsi;
 	int rc;
+
+	if (!iscsi_can_reconnect(iscsi)) {
+		iscsi_set_error(iscsi, "Can not reconnect: only normal sessions "
+				"set up with iscsi_full_connect_async() can "
+				"be reconnected");
+		return -1;
+	}
 
 #ifdef HAVE_MULTITHREADING
 	/*
@@ -669,6 +687,7 @@ static int reconnect(struct iscsi_context *iscsi, int force)
 			return -1;
 		}
 		memcpy(tmp_iscsi->old_iscsi, iscsi, sizeof(struct iscsi_context));
+		tmp_iscsi->old_iscsi->is_old_session = 1;
 #ifdef HAVE_MULTITHREADING
 		/*
 		 * old_iscsi only holds the old session. Give it locks of its
