@@ -30,6 +30,7 @@ iscsi_nop_out_async(struct iscsi_context *iscsi, iscsi_command_cb cb,
 		    unsigned char *data, int len, void *private_data)
 {
 	struct iscsi_pdu *pdu;
+	uint32_t cmdsn, itt;
 
 	if (iscsi->old_iscsi || iscsi->pending_reconnect) {
 		ISCSI_LOG(iscsi, (iscsi->nops_in_flight > 1) ? 1 : 6,
@@ -81,12 +82,15 @@ iscsi_nop_out_async(struct iscsi_context *iscsi, iscsi_command_cb cb,
 	iscsi->cmdsn++;
         iscsi_mt_spin_unlock(&iscsi->iscsi_lock);
 
+	cmdsn = pdu->cmdsn;
+	itt   = pdu->itt;
+
 	iscsi_queue_pdu(iscsi, pdu);
 
 	iscsi->nops_in_flight++;
 	ISCSI_LOG(iscsi, (iscsi->nops_in_flight > 1) ? 1 : 6,
 	          "NOP Out Send (nops_in_flight: %d, pdu->cmdsn %08x, pdu->itt %08x, pdu->ttt %08x, iscsi->maxcmdsn %08x, iscsi->expcmdsn %08x)",
-	          iscsi->nops_in_flight, pdu->cmdsn, pdu->itt, 0xffffffff, iscsi->maxcmdsn, iscsi->expcmdsn);
+	          iscsi->nops_in_flight, cmdsn, itt, 0xffffffff, iscsi->maxcmdsn, iscsi->expcmdsn);
 
 	return 0;
 }
@@ -95,6 +99,7 @@ int
 iscsi_send_target_nop_out(struct iscsi_context *iscsi, uint32_t ttt, uint32_t lun)
 {
 	struct iscsi_pdu *pdu;
+	uint32_t cmdsn;
 
 	pdu = iscsi_allocate_pdu(iscsi,
 				 ISCSI_PDU_NOP_OUT,
@@ -120,12 +125,13 @@ iscsi_send_target_nop_out(struct iscsi_context *iscsi, uint32_t ttt, uint32_t lu
 
 	/* cmdsn is not increased if Immediate delivery*/
 	iscsi_pdu_set_cmdsn(pdu, iscsi->cmdsn);
+	cmdsn = pdu->cmdsn;
 
 	iscsi_queue_pdu(iscsi, pdu);
 
 	ISCSI_LOG(iscsi, (iscsi->nops_in_flight > 1) ? 1 : 6,
 	          "NOP Out Send (nops_in_flight: %d, pdu->cmdsn %08x, pdu->itt %08x, pdu->ttt %08x, pdu->lun %8x, iscsi->maxcmdsn %08x, iscsi->expcmdsn %08x)",
-	          iscsi->nops_in_flight, pdu->cmdsn, 0xffffffff, ttt, lun, iscsi->maxcmdsn, iscsi->expcmdsn);
+	          iscsi->nops_in_flight, cmdsn, 0xffffffff, ttt, lun, iscsi->maxcmdsn, iscsi->expcmdsn);
 
 	return 0;
 }
