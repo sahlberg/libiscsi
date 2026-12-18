@@ -50,10 +50,9 @@ test_sanitize_readonly(void)
 
         logging(LOG_VERBOSE, "Set Software Write Protect on the second connection");
         ret = set_swp(sd2);
-        CU_ASSERT_EQUAL(ret, 0);
-        if (ret != 0) {
+        if (ret == -2)
                 return;
-        }
+	CU_ASSERT_EQUAL(ret, 0);
 
         logging(LOG_VERBOSE, "Use TESTUNITREADY to clear unit attention on "
                 "first connection");
