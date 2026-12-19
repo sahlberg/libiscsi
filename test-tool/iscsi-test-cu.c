@@ -775,7 +775,9 @@ print_usage(void)
             "  -I|--initiator-name-2=iqn-name   2nd Initiatorname to use [%s]\n",
                 initiatorname2);
         fprintf(stderr,
-            "  -t|--test=test-name-reg-exp      Test(s) to run [ALL] <NOT YET IMPLEMENTED>\n");
+            "  -t|--test=FAMILY[.SUITE[.TEST]]  Test(s) to run [ALL]. Each part may use\n"
+            "                                   * and ? wildcards. Separate several with\n"
+            "                                   commas, or name a file with one per line\n");
         fprintf(stderr,
             "  -l|--list                        List all tests and exit\n");
         fprintf(stderr,
