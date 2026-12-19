@@ -27,6 +27,12 @@
 #include "scsi-lowlevel.h"
 #include "iscsi-test-cu.h"
 
+/*
+ * Fail a Text request that gets no response instead of waiting forever.
+ * Long enough to ride out a postponed reconnect.
+ */
+#define TEXT_REQ_TIMEOUT 10
+
 struct test_iscsi_sendtargets_state {
         int dispatched;
         int completed;
@@ -68,6 +74,13 @@ test_iscsi_sendtargets_cb(struct iscsi_context *iscsi, int status,
         struct test_iscsi_sendtargets_state *state = private_data;
 
         state->completed++;
+        if (status == SCSI_STATUS_TIMEOUT) {
+                logging(LOG_NORMAL, "[FAILED] No response to Text request %d",
+                        state->completed);
+                CU_FAIL("[FAILED] Target did not respond to the Text request");
+                state->failed++;
+                return;
+        }
         if (state->expect_failure) {
                 CU_ASSERT_NOT_EQUAL(status, 0);
         } else {
@@ -112,6 +125,7 @@ test_iscsi_text_req_queue(struct iscsi_context *iscsi,
                           struct test_iscsi_sendtargets_state *state)
 {
         struct iscsi_pdu *pdu;
+        int saved_timeout;
         int ret;
 
         pdu = iscsi_allocate_pdu(iscsi, ISCSI_PDU_TEXT_REQUEST,
@@ -132,7 +146,11 @@ test_iscsi_text_req_queue(struct iscsi_context *iscsi,
         pdu->callback = cb;
         pdu->private_data = state;
 
+        /* The PDU takes its timeout from the context when it is queued. */
+        saved_timeout = iscsi->scsi_timeout;
+        iscsi_set_timeout(iscsi, TEXT_REQ_TIMEOUT);
         iscsi_queue_pdu(iscsi, pdu);
+        iscsi_set_timeout(iscsi, saved_timeout);
         state->dispatched++;
         logging(LOG_VERBOSE, "queued Text request %d with %s",
                 state->dispatched, kv_data);
