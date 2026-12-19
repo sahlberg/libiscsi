@@ -775,7 +775,7 @@ print_usage(void)
             "  -I|--initiator-name-2=iqn-name   2nd Initiatorname to use [%s]\n",
                 initiatorname2);
         fprintf(stderr,
-            "  -t|--test=test-name-reg-exp      Test(s) to run [ALL] <NOT YET IMPLEMENTED>\n");
+            "  -t|--test=test-name-reg-exp      Test(s) to run [ALL] (select by regular expression)\n");
         fprintf(stderr,
             "  -l|--list                        List all tests and exit\n");
         fprintf(stderr,
