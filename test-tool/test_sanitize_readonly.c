@@ -50,8 +50,21 @@ test_sanitize_readonly(void)
 
         logging(LOG_VERBOSE, "Set Software Write Protect on the second connection");
         ret = set_swp(sd2);
+        if (ret == -2) {
+                logging(LOG_NORMAL, "\n"
+                        "    ***********************************************************\n"
+                        "    [WARNING] The target does not allow changing SWP\n"
+                        "    (Software Write Protect) in the CONTROL mode page.\n"
+                        "    SWP is optional, but a target SHOULD implement it.\n"
+                        "    Skipping SANITIZE tests on a write protected device.\n"
+                        "    ***********************************************************");
+                CU_PASS("[WARNING] Target does not support changing SWP");
+                mpath_sd2_put(sd2);
+                return;
+        }
         CU_ASSERT_EQUAL(ret, 0);
         if (ret != 0) {
+                mpath_sd2_put(sd2);
                 return;
         }
 
