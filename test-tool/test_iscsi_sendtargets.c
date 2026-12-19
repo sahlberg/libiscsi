@@ -21,6 +21,7 @@
 #include <arpa/inet.h>
 #include <CUnit/CUnit.h>
 #include <poll.h>
+#include <time.h>
 
 #include "iscsi.h"
 #include "iscsi-private.h"
@@ -41,6 +42,7 @@ struct test_iscsi_sendtargets_state {
 static int
 test_iscsi_sendtargets_txrx(struct test_iscsi_sendtargets_state *state)
 {
+	time_t start = time(NULL);
         while (state->completed < state->dispatched) {
                 struct pollfd pfd;
                 int ret;
@@ -52,6 +54,9 @@ test_iscsi_sendtargets_txrx(struct test_iscsi_sendtargets_state *state)
                 if (ret < 0) {
                         return ret;
                 }
+		if (ret == 0 && time(NULL) - start >= 5) {
+			return -1;
+		}
 
                 ret = iscsi_service(sd->iscsi_ctx, pfd.revents);
                 if (ret != 0) {
