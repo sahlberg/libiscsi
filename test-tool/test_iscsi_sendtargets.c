@@ -156,12 +156,12 @@ test_iscsi_sendtargets_self(struct test_iscsi_sendtargets_state *state)
         state->target_name = sd->iscsi_ctx->target_name;
         state->found = false;
 
+        state->expect_failure = false;
         ret = test_iscsi_text_req_queue(sd->iscsi_ctx, kv_data,
                                         test_iscsi_sendtargets_simple_cb,
                                         state);
         CU_ASSERT_EQUAL(ret, 0);
 
-        state->expect_failure = false;
         ret = test_iscsi_sendtargets_txrx(state);
         CU_ASSERT_EQUAL(ret, 0);
         CU_ASSERT(state->found);
@@ -195,43 +195,43 @@ test_iscsi_sendtargets_invalid(void)
         CHECK_FOR_ISCSI(sd);
 
         memset(&state, 0, sizeof(state));
+        state.expect_failure = true;
         ret = test_iscsi_text_req_queue(sd->iscsi_ctx,
                                         "SendTargetsPlease=All", /* bad key */
                                         test_iscsi_sendtargets_cb,
                                         &state);
         CU_ASSERT_EQUAL(ret, 0);
 
-        state.expect_failure = true;
         ret = test_iscsi_sendtargets_txrx(&state);
         CU_ASSERT_EQUAL(ret, 0);
 
+        state.expect_failure = true;
         ret = test_iscsi_text_req_queue(sd->iscsi_ctx,
                                         "SendTargets=Alle", /* bad val */
                                         test_iscsi_sendtargets_cb,
                                         &state);
         CU_ASSERT_EQUAL(ret, 0);
 
-        state.expect_failure = true;
         ret = test_iscsi_sendtargets_txrx(&state);
         CU_ASSERT_EQUAL(ret, 0);
 
+        state.expect_failure = true;
         ret = test_iscsi_text_req_queue(sd->iscsi_ctx,
                                         "SendTargets=A", /* bad val */
                                         test_iscsi_sendtargets_cb,
                                         &state);
         CU_ASSERT_EQUAL(ret, 0);
 
-        state.expect_failure = true;
         ret = test_iscsi_sendtargets_txrx(&state);
         CU_ASSERT_EQUAL(ret, 0);
 
+        state.expect_failure = true;
         ret = test_iscsi_text_req_queue(sd->iscsi_ctx,
                                         "sENDtARGETS=aLL", /* bad case */
                                         test_iscsi_sendtargets_cb,
                                         &state);
         CU_ASSERT_EQUAL(ret, 0);
 
-        state.expect_failure = true;
         ret = test_iscsi_sendtargets_txrx(&state);
         CU_ASSERT_EQUAL(ret, 0);
 
