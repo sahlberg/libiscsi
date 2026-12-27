@@ -127,6 +127,11 @@ iscsi_iser_service(struct iscsi_context *iscsi, int revents)
 		return iscsi_service_reconnect_if_loggedin(iscsi);
 	}
 
+	/* a callback can have disconnected the session, see cq_event_handler() */
+	if (!iscsi->is_connected) {
+		return 0;
+	}
+
 	return iscsi_iser_revive_queued_pdus(iscsi);
 }
 
@@ -1507,7 +1512,11 @@ static int iser_handle_wc(struct ibv_wc *wc,struct iser_conn *iser_conn)
 		if (wc->status != IBV_WC_WR_FLUSH_ERR) {
 			ISCSI_LOG(iscsi, 3, "wr id %lx status %d vend_err %x\n",
 					wc->wr_id, wc->status, wc->vendor_err);
-			return iscsi_service_reconnect_if_loggedin(iscsi);
+			/*
+			 * Leave the reconnect to iscsi_iser_service(). It
+			 * frees iser_conn, which our callers still use.
+			 */
+			return -1;
 		} else {
 			iscsi_set_error(iscsi, "flush error: wr id %" PRIx64 "\n", wc->wr_id);
 
@@ -1531,11 +1540,20 @@ static int cq_event_handler(struct iser_conn *iser_conn)
 	unsigned int i;
 	unsigned int n;
 	unsigned int completed = 0;
+	struct iscsi_context *iscsi = iser_conn->cma_id->context;
 
 	while ((n = ibv_poll_cq(iser_conn->cq, 16, wc)) > 0) {
-		for (i = 0; i < n; i++)
+		for (i = 0; i < n; i++) {
 			if (iser_handle_wc(&wc[i], iser_conn))
 				return -1;
+
+			/*
+			 * The callback of the pdu can have disconnected the
+			 * session, and that destroyed the CQ.
+			 */
+			if (!iscsi->is_connected)
+				return 0;
+		}
 
 		completed += n;
 		if (completed >= 512)
