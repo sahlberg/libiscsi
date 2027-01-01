@@ -415,7 +415,7 @@ iscsi_destroy_context(struct iscsi_context *iscsi)
 	}
 
 	if (iscsi->old_iscsi) {
-		iscsi->old_iscsi->fd = -1;
+		/* This closes the fd that iscsi_disconnect() above reserved. */
 		iscsi_destroy_context(iscsi->old_iscsi);
 	}
 

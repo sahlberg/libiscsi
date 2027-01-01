@@ -520,7 +520,8 @@ iscsi_iser_disconnect(struct iscsi_context *iscsi) {
 
 	struct iser_conn *iser_conn = iscsi->opaque;
 
-	if (iser_conn->cma_id) {
+	/* iscsi_iser_connect() has released the old session of a reconnect. */
+	if (iser_conn && iser_conn->cma_id) {
 		iser_conn_terminate(iser_conn);
 		iser_conn_release(iscsi);
 	}
