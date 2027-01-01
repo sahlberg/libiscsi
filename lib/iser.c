@@ -525,7 +525,9 @@ iscsi_iser_disconnect(struct iscsi_context *iscsi) {
 		iser_conn_release(iscsi);
 	}
 
-	if (iscsi->fd != -1) {
+	if (iscsi->old_iscsi && iscsi->old_iscsi->fd == iscsi->fd) {
+		/* Reserve this fd because old_iscsi->fd will be reused */
+	} else if (iscsi->fd != -1) {
 		close(iscsi->fd);
 	}
 

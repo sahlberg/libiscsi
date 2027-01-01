@@ -672,6 +672,11 @@ static int reconnect(struct iscsi_context *iscsi, int force)
 	iscsi_mt_mutex_destroy(&tmp_iscsi->iscsi_mutex);
 #endif
 
+	/* Release the connection of the failed attempt. */
+	if (iscsi->old_iscsi && iscsi->fd != -1) {
+		iscsi_disconnect(iscsi);
+	}
+
 	iscsi_mt_spin_lock(&iscsi->iscsi_lock);
 	if (iscsi->old_iscsi) {
 		iscsi_free(iscsi, iscsi->opaque);
