@@ -556,12 +556,15 @@ iscsi_iser_disconnect(struct iscsi_context *iscsi) {
 
 	struct iser_conn *iser_conn = iscsi->opaque;
 
-	if (iser_conn->cma_id) {
+	/* iscsi_iser_connect() has released the old session of a reconnect. */
+	if (iser_conn && iser_conn->cma_id) {
 		iser_conn_terminate(iser_conn);
 		iser_conn_release(iscsi);
 	}
 
-	if (iscsi->fd != -1) {
+	if (iscsi->old_iscsi && iscsi->old_iscsi->fd == iscsi->fd) {
+		/* Reserve this fd because old_iscsi->fd will be reused */
+	} else if (iscsi->fd != -1) {
 		close(iscsi->fd);
 	}
 

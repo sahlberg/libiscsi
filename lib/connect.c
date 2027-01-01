@@ -469,7 +469,13 @@ void iscsi_reconnect_cb(struct iscsi_context *iscsi, int status,
         struct iscsi_pdu *sent, *unsent;
 
 	if (status != SCSI_STATUS_GOOD) {
-		int backoff = ++iscsi->old_iscsi->retry_cnt;
+		int backoff;
+
+		/* This attempt has been counted already. */
+		if (iscsi->pending_reconnect) {
+			return;
+		}
+		backoff = ++iscsi->old_iscsi->retry_cnt;
 		if (backoff > 10) {
 			backoff += rand() % 10;
 			backoff -= 5;
@@ -671,6 +677,19 @@ static int reconnect(struct iscsi_context *iscsi, int force)
 	iscsi_mt_spin_destroy(&tmp_iscsi->iscsi_lock);
 	iscsi_mt_mutex_destroy(&tmp_iscsi->iscsi_mutex);
 #endif
+
+	/* Release the connection and the PDUs of the failed attempt. */
+	if (iscsi->old_iscsi) {
+		if (iscsi->fd != -1) {
+			iscsi_disconnect(iscsi);
+		}
+		iscsi->pending_reconnect = 1;
+		iscsi_cancel_pdus(iscsi);
+		if (iscsi->incoming != NULL) {
+			iscsi_free_iscsi_in_pdu(iscsi, iscsi->incoming);
+			iscsi->incoming = NULL;
+		}
+	}
 
 	iscsi_mt_spin_lock(&iscsi->iscsi_lock);
 	if (iscsi->old_iscsi) {
