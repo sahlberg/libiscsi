@@ -418,7 +418,7 @@ reconnect_event_loop(struct iscsi_context *iscsi, struct iscsi_sync_state *state
 		pfd.events = iscsi_which_events(iscsi);
 
 		if (!pfd.events) {
-			sleep(1);
+			poll(NULL, 0, 100);
 			continue;
 		}
 

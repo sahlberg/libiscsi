@@ -74,23 +74,53 @@ iscsi_iser_get_fd(struct iscsi_context *iscsi)
 }
 
 /*
+ * iser_replace_fd() - Put a new file behind the file descriptor that
+ *                     the application is polling.
+ */
+static int
+iser_replace_fd(struct iscsi_context *iscsi, int fd)
+{
+	if (iscsi_dup2(iscsi, fd, iscsi->fd) == -1) {
+		return -1;
+	}
+	if (iscsi->old_iscsi) {
+		iscsi->fd_replaced = 1;
+	}
+	return 0;
+}
+
+/*
  * iscsi_iser_which_events() - Which events to wait for on file descriptor
- * @iscsi_context:    iscsi_context Unused
+ * @iscsi_context:    iscsi_context
  *
  * Notes:
  * CQ can only create POLLIN events, hence this function
- * will return same value of 1 each time.
+ * returns POLLIN, except for the cases below where it returns 0.
  * Being used in QEMU iscsi block so we need compatability with TCP
+ *
+ * 0 must never depend on iscsi_service() being called: applications may
+ * just wait and call iscsi_which_events() again, see iscsi.h.
  */
 static int
 iscsi_iser_which_events(struct iscsi_context *iscsi)
 {
-	/* Make the application register the new connection when we are done. */
-	if (iscsi->old_iscsi)
+	/* Nothing to do until the reconnect, same as for TCP. */
+	if (iscsi->pending_reconnect && time(NULL) < iscsi->next_reconnect) {
 		return 0;
+	}
+
+	/*
+	 * epoll and io_uring keep watching the old file after a dup2().
+	 * Return 0 once, so that an application that only registers the
+	 * descriptor when the events change registers the new file.
+	 */
+	if (iscsi->fd_replaced) {
+		iscsi->fd_replaced = 0;
+		return 0;
+	}
 
 	/* iSER is waiting to events from CQ that are always POLLIN */
-	return 1;
+	return POLLIN;
 }
 
 /*
@@ -1610,7 +1640,7 @@ static int iser_connected_handler(struct rdma_cm_id *cma_id) {
 	struct iscsi_context *iscsi = cma_id->context;
 	struct iser_conn *iser_conn = iscsi->opaque;
 
-	if (iscsi_dup2(iscsi, iser_conn->comp_channel->fd, iscsi->fd) == -1) {
+	if (iser_replace_fd(iscsi, iser_conn->comp_channel->fd) == -1) {
 		return -1;
 	}
 
@@ -1768,7 +1798,7 @@ iscsi_iser_connect(struct iscsi_context *iscsi, union socket_address *sa,__attri
 		goto error;
 	}
 
-	if (iscsi_dup2(iscsi, iser_conn->cma_channel->fd, iscsi->fd) < 0) {
+	if (iser_replace_fd(iscsi, iser_conn->cma_channel->fd) < 0) {
 		iscsi_set_error(iscsi, "Failed dup event channel fd");
 		goto error;
 	}
