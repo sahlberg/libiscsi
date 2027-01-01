@@ -1077,7 +1077,8 @@ iscsi_write_to_socket(struct iscsi_context *iscsi)
 int
 iscsi_service_reconnect_if_loggedin(struct iscsi_context *iscsi)
 {
-	if (iscsi->is_loggedin) {
+	/* Losing the connection during a reconnect is a failed attempt. */
+	if (iscsi->is_loggedin && !iscsi->old_iscsi) {
 		if (!iscsi_can_reconnect(iscsi)) {
 			/* Keep the error that made us want to reconnect. */
 			return -1;
