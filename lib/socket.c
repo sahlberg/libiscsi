@@ -319,7 +319,10 @@ static int iscsi_tcp_connect(struct iscsi_context *iscsi, union socket_address *
             && errno != EINPROGRESS) {
 		iscsi_set_error(iscsi, "Connect failed with errno : "
 			"%s(%d)", strerror(errno), errno);
-		close(iscsi->fd);
+		/* old_iscsi->fd stays reserved for the next attempt */
+		if (!iscsi->old_iscsi || iscsi->fd != iscsi->old_iscsi->fd) {
+			close(iscsi->fd);
+		}
 		iscsi->fd = -1;
 		return -1;
 	}
