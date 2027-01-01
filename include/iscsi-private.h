@@ -201,6 +201,11 @@ struct iscsi_context {
 	 * old_iscsi. Its fd is the new connection, see iscsi_connect_async().
 	 */
 	int is_old_session;
+	/*
+	 * iSER: a reconnect replaced the file behind fd, and which_events()
+	 * has not told the application yet.
+	 */
+	int fd_replaced;
 
 #ifdef HAVE_MULTITHREADING
         /*

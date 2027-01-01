@@ -660,7 +660,7 @@ int main(int argc, char *argv[])
 		pfd.fd = iscsi_get_fd(iscsi);
 		pfd.events = iscsi_which_events(iscsi);
 
-		if (poll(&pfd, 1, -1) < 0) {
+		if (poll(&pfd, 1, 1000) < 0) {
 			printf("Poll failed");
 			exit(10);
 		}
