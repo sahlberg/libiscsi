@@ -1507,7 +1507,8 @@ static int iser_handle_wc(struct ibv_wc *wc,struct iser_conn *iser_conn)
 		if (wc->status != IBV_WC_WR_FLUSH_ERR) {
 			ISCSI_LOG(iscsi, 3, "wr id %lx status %d vend_err %x\n",
 					wc->wr_id, wc->status, wc->vendor_err);
-			return iscsi_service_reconnect_if_loggedin(iscsi);
+			/* iscsi_iser_service() reconnects, the CQ is still in use here. */
+			return -1;
 		} else {
 			iscsi_set_error(iscsi, "flush error: wr id %" PRIx64 "\n", wc->wr_id);
 
