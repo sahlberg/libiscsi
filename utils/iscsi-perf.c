@@ -437,7 +437,7 @@ int main(int argc, char *argv[])
 			continue;
 		}
 
-		if (poll(&pfd[0], 1, -1) < 0) {
+		if (poll(&pfd[0], 1, 1000) < 0) {
 			continue;
 		}
 		if (iscsi_service(client.iscsi, pfd[0].revents) < 0) {

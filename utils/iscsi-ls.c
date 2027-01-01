@@ -72,7 +72,7 @@ void event_loop(struct iscsi_context *iscsi, struct client_state *state)
 			continue;
 		}
 
-		if (poll(&pfd, 1, -1) < 0) {
+		if (poll(&pfd, 1, 1000) < 0) {
 			fprintf(stderr, "Poll failed");
 			exit(10);
 		}
