@@ -85,6 +85,10 @@ iscsi_iser_get_fd(struct iscsi_context *iscsi)
 static int
 iscsi_iser_which_events(struct iscsi_context *iscsi)
 {
+	/* Make the application register the new connection when we are done. */
+	if (iscsi->old_iscsi)
+		return 0;
+
 	/* iSER is waiting to events from CQ that are always POLLIN */
 	return 1;
 }
@@ -118,6 +122,8 @@ iscsi_iser_service(struct iscsi_context *iscsi, int revents)
 		ret = iscsi->is_connected ? cq_handle(iser_conn) : iscsi_iser_cm_event(iscsi);
 	else if (!revents) {
 		ret = iscsi_iser_cm_event(iscsi);
+		if (!ret && iscsi->is_connected)
+			ret = cq_handle(iscsi->opaque);
 	} else {
 		iscsi_set_error(iscsi, "revents is not POLLIN");
 		return -1;
